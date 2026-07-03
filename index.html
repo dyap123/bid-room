@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#14161B">
+<title>Bid Room — Pursuit Tracker</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='10' y='14' width='80' height='72' rx='8' fill='none' stroke='%23FF7A3D' stroke-width='9' transform='rotate(-4 50 50)'/><text x='50' y='63' font-size='34' font-family='Arial Black' font-weight='900' fill='%23FF7A3D' text-anchor='middle' transform='rotate(-4 50 50)'>BR</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<style>
+:root{
+  --bg:#14161B; --panel:#1C1F26; --panel2:#22262F; --line:#2A2E38; --line2:#343945;
+  --ink:#E9E7E2; --dim:#8B93A1; --faint:#5B6270;
+  --safety:#FF7A3D; --safety-soft:rgba(255,122,61,.14);
+  --blueprint:#5CC8E8; --blueprint-soft:rgba(92,200,232,.13);
+  --go:#4CC38A; --go-soft:rgba(76,195,138,.13);
+  --stop:#E5544B; --stop-soft:rgba(229,84,75,.13);
+  --violet:#B08CE8; --amber:#E8B84B;
+  --shadow:0 12px 32px rgba(0,0,0,.45);
+  --disp:'Barlow Condensed',sans-serif; --body:'Barlow',sans-serif; --mono:'IBM Plex Mono',monospace;
+}
+[data-theme="light"]{
+  --bg:#F1F0EC; --panel:#FFFFFF; --panel2:#F7F6F3; --line:#DDDBD4; --line2:#C9C7BF;
+  --ink:#181B21; --dim:#5D6470; --faint:#9AA0AB;
+  --safety:#E85F1F; --safety-soft:rgba(232,95,31,.10);
+  --blueprint:#1D7FA3; --blueprint-soft:rgba(29,127,163,.10);
+  --go:#188A56; --go-soft:rgba(24,138,86,.10);
+  --stop:#C93A32; --stop-soft:rgba(201,58,50,.09);
+  --violet:#7D56C2; --amber:#B07E12;
+  --shadow:0 10px 28px rgba(24,27,33,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;min-height:100vh}
+button{font-family:inherit;color:inherit;background:none;border:none;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:14px;color:var(--ink);background:var(--panel2);border:1px solid var(--line2);border-radius:6px;padding:8px 10px;width:100%}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--safety);outline-offset:1px}
+a{color:var(--blueprint)}
+::placeholder{color:var(--faint)}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- header / title block ---------- */
+header{position:sticky;top:0;z-index:40;background:var(--bg);border-bottom:2px solid var(--line2)}
+.hd{display:flex;align-items:stretch;gap:0;max-width:1400px;margin:0 auto;padding:0 16px}
+.brand{display:flex;align-items:center;gap:10px;padding:12px 18px 12px 0;border-right:1px solid var(--line)}
+.brand-stamp{font-family:var(--disp);font-weight:700;font-size:15px;letter-spacing:.08em;color:var(--safety);border:2.5px solid var(--safety);border-radius:6px;padding:2px 7px;transform:rotate(-4deg)}
+.brand h1{font-family:var(--disp);font-weight:700;font-size:21px;letter-spacing:.10em;text-transform:uppercase}
+.brand small{display:block;font-family:var(--mono);font-size:10px;font-weight:400;letter-spacing:.14em;color:var(--dim);text-transform:uppercase}
+nav{display:flex;align-items:stretch;flex:1;margin-left:6px}
+.tab{font-family:var(--disp);font-size:16px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);padding:0 18px;border-bottom:3px solid transparent;margin-bottom:-2px;display:flex;align-items:center;gap:7px}
+.tab .ct{font-family:var(--mono);font-size:10px;color:var(--faint);border:1px solid var(--line2);border-radius:10px;padding:0 6px;line-height:16px}
+.tab.on{color:var(--ink);border-bottom-color:var(--safety)}
+.tab.on .ct{color:var(--safety);border-color:var(--safety)}
+.hd-right{display:flex;align-items:center;gap:8px;padding:10px 0}
+.icon-btn{width:36px;height:36px;border-radius:8px;border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:16px}
+.icon-btn:hover{color:var(--ink);border-color:var(--faint)}
+
+/* ---------- layout ---------- */
+main{max-width:1400px;margin:0 auto;padding:18px 16px 110px}
+.view{display:none}.view.on{display:block}
+.empty{border:1px dashed var(--line2);border-radius:10px;padding:44px 20px;text-align:center;color:var(--dim)}
+.empty b{display:block;font-family:var(--disp);font-size:20px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);margin-bottom:6px}
+
+/* ---------- stamps (signature) ---------- */
+.stamp{display:inline-block;font-family:var(--disp);font-weight:700;font-size:12px;letter-spacing:.13em;text-transform:uppercase;padding:1px 8px;border:2px solid currentColor;border-radius:5px;transform:rotate(-2deg);box-shadow:inset 0 0 0 1.5px var(--panel)}
+.stamp.sm{font-size:10.5px;padding:0 6px;border-width:1.5px}
+
+/* ---------- next actions strip ---------- */
+.strip{display:flex;gap:10px;overflow-x:auto;padding-bottom:10px;margin-bottom:14px}
+.strip:empty{display:none}
+.na{flex:0 0 auto;display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--dim);border-radius:8px;padding:8px 14px;max-width:330px;cursor:pointer}
+.na.due{border-left-color:var(--safety)}
+.na .d{font-family:var(--mono);font-size:11px;color:var(--dim);white-space:nowrap}
+.na.due .d{color:var(--safety);font-weight:600}
+.na .t{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.na .c{font-family:var(--disp);font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);white-space:nowrap}
+
+/* ---------- pipeline board ---------- */
+.board{display:flex;gap:12px;overflow-x:auto;align-items:flex-start;padding-bottom:14px}
+.col{flex:0 0 262px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.col-hd{display:flex;align-items:baseline;justify-content:space-between;padding:10px 12px;border-bottom:2px solid var(--col,var(--line2))}
+.col-hd h3{font-family:var(--disp);font-size:15px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--col,var(--dim))}
+.col-hd .n{font-family:var(--mono);font-size:12px;color:var(--dim)}
+.col-bd{padding:8px;display:flex;flex-direction:column;gap:8px;min-height:52px}
+.card{background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:10px 12px;cursor:pointer;text-align:left;width:100%}
+.card:hover{border-color:var(--faint)}
+.card .co{font-family:var(--disp);font-size:17px;font-weight:600;letter-spacing:.03em;display:flex;align-items:center;gap:8px;justify-content:space-between}
+.card .ti{font-size:13px;color:var(--dim);margin-top:1px}
+.card .mt{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.chip{font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;padding:1px 7px;border-radius:10px}
+.chip.construction{color:var(--safety);background:var(--safety-soft)}
+.chip.tech{color:var(--blueprint);background:var(--blueprint-soft)}
+.age{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+.due-pill{font-family:var(--mono);font-size:10px;color:var(--safety);background:var(--safety-soft);border-radius:10px;padding:1px 7px}
+
+/* ---------- jobs table ---------- */
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.filters input[type=search]{max-width:250px}
+.filters select{width:auto}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+table{width:100%;border-collapse:collapse;min-width:900px}
+th{font-family:var(--disp);font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);text-align:left;padding:10px 12px;border-bottom:2px solid var(--line2);cursor:pointer;white-space:nowrap;user-select:none}
+th .arr{color:var(--safety)}
+td{padding:9px 12px;border-bottom:1px solid var(--line);font-size:13.5px;white-space:nowrap}
+tr.rowj{cursor:pointer}
+tr.rowj:hover td{background:var(--panel2)}
+td .mono,.mono{font-family:var(--mono);font-size:12px}
+td .sub{color:var(--dim);font-size:12px}
+
+/* ---------- compare ---------- */
+.weights{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+.wt label{display:flex;justify-content:space-between;font-family:var(--disp);font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-bottom:4px}
+.wt label b{font-family:var(--mono);font-size:12px;color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--safety);padding:0;background:none;border:none}
+.rank{display:flex;flex-direction:column;gap:8px;margin-bottom:20px}
+.rk{display:grid;grid-template-columns:26px 26px minmax(150px,220px) 1fr 60px;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:10px 14px}
+.rk .pos{font-family:var(--disp);font-size:19px;font-weight:700;color:var(--faint)}
+.rk:first-child .pos{color:var(--safety)}
+.rk .who{cursor:pointer;text-align:left;min-width:0}
+.rk .who .co{font-family:var(--disp);font-size:16px;font-weight:600;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk .who .ti{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk .tot{font-family:var(--mono);font-size:16px;font-weight:600;text-align:right}
+.segs{display:flex;height:14px;border-radius:4px;overflow:hidden;background:var(--panel2);border:1px solid var(--line2)}
+.segs div{height:100%}
+.seg-pay{background:var(--go)}.seg-loc{background:var(--blueprint)}.seg-fit{background:var(--violet)}.seg-exc{background:var(--amber)}
+.legend{display:flex;gap:14px;font-family:var(--mono);font-size:10.5px;color:var(--dim);margin:-12px 0 16px;flex-wrap:wrap}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+.cmp-note{color:var(--dim);font-size:13px;margin-bottom:14px}
+.side th:first-child{cursor:default}
+.side td.best{color:var(--go);font-weight:600}
+.side td.lbl{font-family:var(--disp);font-size:12.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+h2.sec{font-family:var(--disp);font-size:16px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--dim);margin:4px 0 10px}
+
+/* ---------- drawer ---------- */
+.scrim{position:fixed;inset:0;background:rgba(8,9,12,.55);z-index:60;opacity:0;pointer-events:none;transition:opacity .18s}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(480px,100vw);background:var(--panel);border-left:1px solid var(--line2);z-index:61;transform:translateX(102%);transition:transform .22s ease;display:flex;flex-direction:column;box-shadow:var(--shadow)}
+.drawer.on{transform:none}
+.dw-hd{padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+.dw-hd .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.dw-hd h2{font-family:var(--disp);font-size:26px;font-weight:700;letter-spacing:.03em;line-height:1.1}
+.dw-hd .ti{color:var(--dim);margin-top:2px}
+.dw-bd{flex:1;overflow-y:auto;padding:16px 20px}
+.dw-sec{margin-bottom:20px}
+.dw-sec h4{font-family:var(--disp);font-size:12.5px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--faint);margin-bottom:8px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;font-size:13.5px}
+.kv dt{color:var(--dim)}
+.kv dd{font-family:var(--mono);font-size:12.5px;overflow-wrap:anywhere}
+.stamps{display:flex;flex-wrap:wrap;gap:8px}
+.stamp-btn{opacity:.42}
+.stamp-btn:hover{opacity:.8}
+.stamp-btn.cur{opacity:1;transform:rotate(-2deg) scale(1.06)}
+.adv{width:100%;margin-bottom:10px;font-family:var(--disp);font-size:16px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--bg);background:var(--safety);border-radius:8px;padding:10px}
+.act{border-left:2px solid var(--line2);padding-left:14px;display:flex;flex-direction:column;gap:10px}
+.act .ev{position:relative;font-size:13px}
+.act .ev::before{content:'';position:absolute;left:-18.5px;top:5px;width:7px;height:7px;border-radius:50%;background:var(--faint)}
+.act .ev.sweep::before{background:var(--blueprint)}
+.act .ev .ts{font-family:var(--mono);font-size:10.5px;color:var(--faint);display:block}
+.notebox{display:flex;gap:8px;margin-top:10px}
+.notebox button{flex:0 0 auto;border:1px solid var(--line2);border-radius:6px;padding:0 14px;font-family:var(--disp);font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:13px}
+.dw-ft{display:flex;gap:10px;padding:12px 20px;border-top:1px solid var(--line)}
+.btn{font-family:var(--disp);font-size:14px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--line2);border-radius:7px;padding:8px 16px}
+.btn:hover{border-color:var(--faint)}
+.btn.warn{color:var(--stop);border-color:var(--stop)}
+.btn.pri{color:var(--bg);background:var(--safety);border-color:var(--safety)}
+
+/* ---------- modal ---------- */
+.modal-scrim{position:fixed;inset:0;background:rgba(8,9,12,.6);z-index:70;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;padding:5vh 14px 40px}
+.modal-scrim.on{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line2);border-radius:12px;width:100%;max-width:640px;box-shadow:var(--shadow)}
+.mo-hd{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+.mo-hd h2{font-family:var(--disp);font-size:20px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.mo-bd{padding:16px 20px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+@media(max-width:560px){.grid2,.grid3{grid-template-columns:1fr}}
+.fld{margin-bottom:12px}
+.fld label{display:block;font-family:var(--disp);font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:4px}
+.fld label .req{color:var(--safety)}
+.radio-row{display:flex;gap:8px}
+.radio-row button{flex:1;border:1px solid var(--line2);border-radius:7px;padding:8px;font-family:var(--disp);font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:13px;color:var(--dim)}
+.radio-row button.on.construction{color:var(--safety);border-color:var(--safety);background:var(--safety-soft)}
+.radio-row button.on.tech{color:var(--blueprint);border-color:var(--blueprint);background:var(--blueprint-soft)}
+.score-row{display:flex;gap:6px}
+.score-row button{width:34px;height:34px;border:1px solid var(--line2);border-radius:7px;font-family:var(--mono);font-size:13px;color:var(--dim)}
+.score-row button.on{color:var(--bg);background:var(--safety);border-color:var(--safety);font-weight:600}
+details.cmp-fields{border:1px solid var(--line);border-radius:9px;padding:12px 14px;margin:6px 0 14px;background:var(--panel2)}
+details.cmp-fields summary{font-family:var(--disp);font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);cursor:pointer;user-select:none}
+details.cmp-fields[open] summary{margin-bottom:12px}
+.mo-ft{display:flex;justify-content:flex-end;gap:10px;padding:14px 20px;border-top:1px solid var(--line)}
+
+/* ---------- FAB / toast ---------- */
+.fab{position:fixed;right:22px;bottom:26px;z-index:50;width:58px;height:58px;border-radius:14px;background:var(--safety);color:#14161B;font-size:30px;font-weight:600;box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;line-height:1}
+.fab:hover{filter:brightness(1.07)}
+#toast{position:fixed;left:50%;bottom:32px;transform:translateX(-50%) translateY(80px);background:var(--ink);color:var(--bg);font-family:var(--disp);font-weight:600;letter-spacing:.08em;font-size:14px;padding:9px 20px;border-radius:8px;z-index:90;transition:transform .2s;text-transform:uppercase}
+#toast.on{transform:translateX(-50%)}
+
+/* ---------- PIN gate ---------- */
+#gate{position:fixed;inset:0;background:var(--bg);z-index:100;display:flex;align-items:center;justify-content:center}
+.pin-card{width:300px;text-align:center}
+.pin-card .brand-stamp{font-size:22px;padding:4px 12px;display:inline-block;margin-bottom:14px}
+.pin-card h2{font-family:var(--disp);font-size:22px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:4px}
+.pin-card p{color:var(--dim);font-size:13px;min-height:20px;margin-bottom:16px}
+.pin-dots{display:flex;justify-content:center;gap:12px;margin-bottom:22px;min-height:14px}
+.pin-dots i{width:13px;height:13px;border-radius:50%;border:1.5px solid var(--faint)}
+.pin-dots i.f{background:var(--safety);border-color:var(--safety)}
+.pin-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pin-keys button{height:58px;border:1px solid var(--line2);border-radius:10px;font-family:var(--mono);font-size:20px}
+.pin-keys button:hover{border-color:var(--faint)}
+.pin-err{animation:shake .3s}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+
+@media(max-width:760px){
+  .brand h1{font-size:17px}
+  .brand small{display:none}
+  .tab{padding:0 10px;font-size:14px}
+  .tab .ct{display:none}
+  .hd{padding:0 10px}
+  main{padding:14px 10px 110px}
+  .col{flex-basis:240px}
+  .rk{grid-template-columns:22px 22px 1fr 60px;grid-template-areas:"pos sel who tot" ". . segs segs"}
+  .rk .pos{grid-area:pos}.rk .who{grid-area:who}.rk .tot{grid-area:tot}.rk .segs{grid-area:segs}.rk input{grid-area:sel}
+}
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <div class="pin-card" id="pinCard">
+    <span class="brand-stamp">BR</span>
+    <h2 id="pinTitle">Bid Room</h2>
+    <p id="pinMsg">Enter PIN</p>
+    <div class="pin-dots" id="pinDots"></div>
+    <div class="pin-keys" id="pinKeys"></div>
+  </div>
+</div>
+
+<header>
+  <div class="hd">
+    <div class="brand">
+      <span class="brand-stamp">BR</span>
+      <div>
+        <h1>Bid Room</h1>
+        <small>Pursuit Tracker · D.Y.</small>
+      </div>
+    </div>
+    <nav>
+      <button class="tab on" data-tab="pipeline">Pipeline <span class="ct" id="ctPipe">0</span></button>
+      <button class="tab" data-tab="jobs">All Jobs <span class="ct" id="ctJobs">0</span></button>
+      <button class="tab" data-tab="compare">Compare</button>
+    </nav>
+    <div class="hd-right">
+      <button class="icon-btn" id="themeBtn" title="Toggle theme" aria-label="Toggle theme">◐</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="view on" id="view-pipeline">
+    <div class="strip" id="naStrip"></div>
+    <div class="board" id="board"></div>
+  </section>
+
+  <section class="view" id="view-jobs">
+    <div class="filters">
+      <input type="search" id="fSearch" placeholder="Search company / title / city…">
+      <select id="fCat"><option value="">All categories</option><option value="construction">Construction</option><option value="tech">Tech</option></select>
+      <select id="fStatus"><option value="">All statuses</option></select>
+    </div>
+    <div class="tbl-wrap"><table id="jobsTbl"></table></div>
+  </section>
+
+  <section class="view" id="view-compare">
+    <div class="weights" id="weights"></div>
+    <div class="cmp-note">Scores are 0–100 per dimension, weighted by the sliders. Active pursuits only (<label style="cursor:pointer"><input type="checkbox" id="cmpWishlist" style="width:auto"> include wishlist</label>). Check up to 5 for the side-by-side.</div>
+    <h2 class="sec">Ranked</h2>
+    <div class="rank" id="rankList"></div>
+    <div class="legend"><span><i class="seg-pay"></i>Pay</span><span><i class="seg-loc"></i>Location</span><span><i class="seg-fit"></i>Fit</span><span><i class="seg-exc"></i>Excitement</span></div>
+    <h2 class="sec">Side by side</h2>
+    <div class="tbl-wrap"><table class="side" id="sideTbl"></table></div>
+  </section>
+</main>
+
+<button class="fab" id="fabAdd" title="Add pursuit" aria-label="Add pursuit">+</button>
+
+<div class="scrim" id="dwScrim"></div>
+<aside class="drawer" id="drawer" aria-label="Job detail"></aside>
+
+<div class="modal-scrim" id="moScrim">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="mo-hd"><h2 id="moTitle">Log Pursuit</h2><button class="icon-btn" id="moClose" aria-label="Close">✕</button></div>
+    <div class="mo-bd">
+      <div class="grid2">
+        <div class="fld"><label>Company <span class="req">*</span></label><input id="mCompany"></div>
+        <div class="fld"><label>Role Title <span class="req">*</span></label><input id="mTitle"></div>
+      </div>
+      <div class="fld"><label>Category <span class="req">*</span></label>
+        <div class="radio-row">
+          <button class="construction" data-cat="construction">Construction</button>
+          <button class="tech" data-cat="tech">Tech / Software</button>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="fld"><label>Job Post URL</label><input id="mUrl" placeholder="https://…"></div>
+        <div class="fld"><label>Company Domain</label><input id="mDomain" placeholder="acme.com (for email matching)"></div>
+      </div>
+      <div class="grid3">
+        <div class="fld"><label>Status</label><select id="mStatus"></select></div>
+        <div class="fld"><label>Date Applied</label><input type="date" id="mDate"></div>
+        <div class="fld"><label>Source</label><input id="mSource" placeholder="LinkedIn, referral…"></div>
+      </div>
+      <div class="grid2">
+        <div class="fld"><label>Contact Name</label><input id="mContact"></div>
+        <div class="fld"><label>Contact Email</label><input id="mContactEmail" type="email"></div>
+      </div>
+      <div class="grid2">
+        <div class="fld"><label>Next Action</label><input id="mNextAction" placeholder="Follow up, prep interview…"></div>
+        <div class="fld"><label>Next Action Date</label><input type="date" id="mNextDate"></div>
+      </div>
+      <details class="cmp-fields" id="mCmpDetails">
+        <summary>Comparison Fields</summary>
+        <div class="grid3">
+          <div class="fld"><label>Salary Min ($)</label><input type="number" id="mSalMin" placeholder="120000"></div>
+          <div class="fld"><label>Salary Max ($)</label><input type="number" id="mSalMax" placeholder="140000"></div>
+          <div class="fld"><label>Bonus</label><input id="mBonus" placeholder="10%, sign-on…"></div>
+        </div>
+        <div class="fld"><label>Benefits Notes</label><input id="mBenefits" placeholder="401k match, PTO, per diem…"></div>
+        <div class="grid3">
+          <div class="fld"><label>City</label><input id="mCity"></div>
+          <div class="fld"><label>Work Mode</label><select id="mMode"><option value="">—</option><option value="onsite">On-site</option><option value="hybrid">Hybrid</option><option value="remote">Remote</option></select></div>
+          <div class="fld"><label>Commute (min)</label><input type="number" id="mCommute" placeholder="35"></div>
+        </div>
+        <div class="grid2">
+          <div class="fld"><label>Role / Growth Fit (1–5)</label><div class="score-row" id="mFit"></div></div>
+          <div class="fld"><label>Excitement (1–5)</label><div class="score-row" id="mExc"></div></div>
+        </div>
+        <div class="fld"><label>Fit Notes</label><input id="mFitNotes" placeholder="Growth path, scope, team…"></div>
+      </details>
+      <div class="fld"><label>Notes</label><textarea id="mNotes" rows="2"></textarea></div>
+    </div>
+    <div class="mo-ft">
+      <button class="btn" id="moCancel">Cancel</button>
+      <button class="btn pri" id="moSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ============ Firebase (house pattern: shared RTDB, namespaced) ============ */
+const FIREBASE_CONFIG = { databaseURL: 'https://gen-lang-client-0119642855-default-rtdb.firebaseio.com' };
+const NS = 'job-tracker';
+let db = null;
+function initFirebase(){ if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG); db = firebase.database(); }
+const fb = {
+  set:(p,d)=>db.ref(`${NS}/${p}`).set(d),
+  update:(p,d)=>db.ref(`${NS}/${p}`).update(d),
+  get:(p)=>db.ref(`${NS}/${p}`).once('value').then(s=>s.val()),
+  remove:(p)=>db.ref(`${NS}/${p}`).remove(),
+  push:(p,d)=>db.ref(`${NS}/${p}`).push(d),
+  listen:(p,cb)=>db.ref(`${NS}/${p}`).on('value',s=>cb(s.val())),
+};
+
+/* ============ helpers ============ */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtK=n=>n>=1000?('$'+Math.round(n/1000)+'k'):('$'+n);
+const salRange=j=>{const p=j.pay||{};if(p.salaryMin&&p.salaryMax)return`${fmtK(p.salaryMin)}–${fmtK(p.salaryMax)}`;if(p.salaryMin)return`${fmtK(p.salaryMin)}+`;if(p.salaryMax)return`≤${fmtK(p.salaryMax)}`;return'—'};
+const salMid=j=>{const p=j.pay||{};if(p.salaryMin&&p.salaryMax)return(p.salaryMin+p.salaryMax)/2;return p.salaryMin||p.salaryMax||null};
+const today=()=>new Date().toISOString().slice(0,10);
+const fmtDate=d=>{if(!d)return'—';const[y,m,dd]=d.split('-');return`${m}/${dd}/${y.slice(2)}`};
+const fmtTs=ts=>new Date(ts).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+const daysSince=ts=>Math.floor((Date.now()-ts)/86400000);
+async function sha256(str){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(str));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2200)}
+
+/* ============ status model ============ */
+const STATUS = {
+  wishlist:  {label:'Wishlist',  color:'var(--dim)'},
+  applied:   {label:'Applied',   color:'var(--blueprint)'},
+  screening: {label:'Screening', color:'var(--violet)'},
+  interview: {label:'Interview', color:'var(--amber)'},
+  offer:     {label:'Offer',     color:'var(--go)'},
+  accepted:  {label:'Accepted',  color:'var(--go)'},
+  rejected:  {label:'Rejected',  color:'var(--stop)'},
+  ghosted:   {label:'Ghosted',   color:'var(--faint)'},
+  withdrawn: {label:'Withdrawn', color:'var(--faint)'},
+};
+const PIPE = ['wishlist','applied','screening','interview','offer'];
+const CLOSED = ['accepted','rejected','ghosted','withdrawn'];
+const ADVANCE = {wishlist:'applied',applied:'screening',screening:'interview',interview:'offer',offer:'accepted'};
+const stampHtml=(st,sm)=>`<span class="stamp${sm?' sm':''}" style="color:${STATUS[st].color}">${STATUS[st].label}</span>`;
+
+/* ============ state ============ */
+let jobs = {};            // id -> job
+let config = null;        // {pinHash, weights}
+let ui = {
+  tab:'pipeline',
+  drawerId:null,
+  editId:null,            // null = adding
+  sortKey:'dateApplied', sortDir:-1,
+  cmpSel:new Set(),
+  modalCat:null, modalFit:0, modalExc:0,
+};
+
+/* ============ boot + PIN gate ============ */
+const DEFAULT_WEIGHTS = {pay:30,location:20,fit:25,excitement:25};
+let pinBuf='', pinMode='enter', pinFirst='';
+
+function renderPinDots(n,len){$('#pinDots').innerHTML=Array.from({length:len},(_,i)=>`<i class="${i<n?'f':''}"></i>`).join('')}
+function buildKeypad(){
+  $('#pinKeys').innerHTML=['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>k===''?'<span></span>':`<button data-k="${k}">${k}</button>`).join('');
+  $('#pinKeys').addEventListener('click',e=>{const k=e.target.dataset?.k;if(k)pinKey(k)});
+  document.addEventListener('keydown',e=>{
+    if($('#gate').style.display==='none')return;
+    if(/^[0-9]$/.test(e.key))pinKey(e.key);
+    if(e.key==='Backspace')pinKey('⌫');
+  });
+}
+async function pinKey(k){
+  const LEN=6;
+  if(k==='⌫'){pinBuf=pinBuf.slice(0,-1);renderPinDots(pinBuf.length,LEN);return}
+  if(pinBuf.length>=LEN)return;
+  pinBuf+=k;renderPinDots(pinBuf.length,LEN);
+  if(pinBuf.length<LEN)return;
+  const entered=pinBuf;pinBuf='';
+  if(pinMode==='set'){
+    pinFirst=entered;pinMode='confirm';
+    $('#pinMsg').textContent='Re-enter to confirm';renderPinDots(0,LEN);return;
+  }
+  if(pinMode==='confirm'){
+    if(entered!==pinFirst){pinMode='set';pinFirst='';$('#pinMsg').textContent="Didn't match — set a 6-digit PIN";shake();renderPinDots(0,LEN);return}
+    const hash=await sha256(entered);
+    await fb.set('config',{pinHash:hash,weights:DEFAULT_WEIGHTS});
+    unlock();return;
+  }
+  // enter mode
+  const hash=await sha256(entered);
+  if(hash===config.pinHash){unlock()}
+  else{$('#pinMsg').textContent='Wrong PIN';shake();renderPinDots(0,LEN)}
+}
+function shake(){const c=$('#pinCard');c.classList.remove('pin-err');void c.offsetWidth;c.classList.add('pin-err')}
+function unlock(){
+  sessionStorage.setItem('jt-unlocked','1');
+  $('#gate').style.display='none';
+  start();
+}
+
+async function boot(){
+  initFirebase();
+  buildKeypad();
+  renderPinDots(0,6);
+  config = await fb.get('config');
+  if(!config){
+    pinMode='set';
+    $('#pinTitle').textContent='First Run';
+    $('#pinMsg').textContent='Set a 6-digit PIN';
+  } else if(sessionStorage.getItem('jt-unlocked')==='1'){
+    unlock();return;
+  }
+}
+function start(){
+  fb.listen('config',c=>{if(c){config=c;if(ui.tab==='compare')render()}});
+  fb.listen('jobs',j=>{jobs=j||{};render()});
+}
+
+/* ============ render dispatch ============ */
+function render(){
+  const all=Object.entries(jobs).map(([id,j])=>({id,...j}));
+  const active=all.filter(j=>!CLOSED.includes(j.status));
+  $('#ctPipe').textContent=active.length;
+  $('#ctJobs').textContent=all.length;
+  if(ui.tab==='pipeline')renderPipeline(all);
+  if(ui.tab==='jobs')renderJobs(all);
+  if(ui.tab==='compare')renderCompare(all);
+  if(ui.drawerId)renderDrawer();
+}
+
+$$('.tab').forEach(t=>t.addEventListener('click',()=>{
+  ui.tab=t.dataset.tab;
+  $$('.tab').forEach(x=>x.classList.toggle('on',x===t));
+  $$('.view').forEach(v=>v.classList.toggle('on',v.id==='view-'+ui.tab));
+  render();
+}));
+
+/* ============ pipeline ============ */
+function cardHtml(j){
+  const overdue=j.nextActionDate&&j.nextActionDate<today();
+  return `<button class="card" data-open="${j.id}">
+    <div class="co"><span>${esc(j.company)}</span>${CLOSED.includes(j.status)?stampHtml(j.status,true):''}</div>
+    <div class="ti">${esc(j.title)}</div>
+    <div class="mt">
+      <span class="chip ${esc(j.category)}">${esc(j.category)}</span>
+      <span class="age">${j.statusSince?daysSince(j.statusSince)+'d in stage':''}</span>
+      ${j.nextActionDate&&!CLOSED.includes(j.status)?`<span class="due-pill">${overdue?'⚠ ':''}${fmtDate(j.nextActionDate)}</span>`:''}
+    </div>
+  </button>`;
+}
+function renderPipeline(all){
+  // next-action strip
+  const nas=all.filter(j=>j.nextAction&&j.nextActionDate&&!CLOSED.includes(j.status))
+    .sort((a,b)=>a.nextActionDate.localeCompare(b.nextActionDate));
+  $('#naStrip').innerHTML=nas.map(j=>`<div class="na ${j.nextActionDate<=today()?'due':''}" data-open="${j.id}">
+    <span class="d">${fmtDate(j.nextActionDate)}</span><span class="t">${esc(j.nextAction)}</span><span class="c">${esc(j.company)}</span>
+  </div>`).join('');
+
+  if(!all.length){
+    $('#board').innerHTML=`<div class="empty" style="flex:1"><b>No pursuits yet</b>Hit + to log your first application. Run /job-sweep in Claude Code to pull updates from Gmail.</div>`;
+    return;
+  }
+  const cols=PIPE.map(st=>{
+    const list=all.filter(j=>j.status===st).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+    return `<div class="col" style="--col:${STATUS[st].color}">
+      <div class="col-hd"><h3>${STATUS[st].label}</h3><span class="n">${list.length}</span></div>
+      <div class="col-bd">${list.map(cardHtml).join('')||''}</div>
+    </div>`;
+  });
+  const closed=all.filter(j=>CLOSED.includes(j.status)).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+  cols.push(`<div class="col" style="--col:var(--faint)">
+    <div class="col-hd"><h3>Closed</h3><span class="n">${closed.length}</span></div>
+    <div class="col-bd">${closed.map(cardHtml).join('')}</div>
+  </div>`);
+  $('#board').innerHTML=cols.join('');
+}
+
+/* ============ jobs table ============ */
+const COLS=[
+  {k:'company',l:'Company'},{k:'title',l:'Title'},{k:'category',l:'Cat'},{k:'status',l:'Status'},
+  {k:'dateApplied',l:'Applied'},{k:'_sal',l:'Salary'},{k:'_city',l:'Location'},{k:'nextActionDate',l:'Next Action'},
+];
+const colVal=(j,k)=>k==='_sal'?(salMid(j)||0):k==='_city'?(j.loc?.city||''):(j[k]||'');
+function renderJobs(all){
+  const q=($('#fSearch').value||'').toLowerCase(), cat=$('#fCat').value, st=$('#fStatus').value;
+  let list=all.filter(j=>
+    (!cat||j.category===cat)&&(!st||j.status===st)&&
+    (!q||`${j.company} ${j.title} ${j.loc?.city||''} ${j.notes||''}`.toLowerCase().includes(q))
+  );
+  list.sort((a,b)=>{const va=colVal(a,ui.sortKey),vb=colVal(b,ui.sortKey);
+    return(typeof va==='number'?va-vb:String(va).localeCompare(String(vb)))*ui.sortDir});
+  const head=`<thead><tr>${COLS.map(c=>`<th data-sort="${c.k}">${c.l}${ui.sortKey===c.k?` <span class="arr">${ui.sortDir>0?'▲':'▼'}</span>`:''}</th>`).join('')}</tr></thead>`;
+  const rows=list.map(j=>`<tr class="rowj" data-open="${j.id}">
+    <td><b>${esc(j.company)}</b></td>
+    <td>${esc(j.title)}</td>
+    <td><span class="chip ${esc(j.category)}">${esc(j.category)}</span></td>
+    <td>${stampHtml(j.status,true)}</td>
+    <td class="mono">${fmtDate(j.dateApplied)}</td>
+    <td class="mono">${salRange(j)}</td>
+    <td>${esc(j.loc?.city||'—')}<span class="sub">${j.loc?.mode?' · '+esc(j.loc.mode):''}</span></td>
+    <td class="mono" ${j.nextActionDate&&j.nextActionDate<today()&&!CLOSED.includes(j.status)?'style="color:var(--safety)"':''}>${j.nextAction?esc(j.nextAction)+' · ':''}${fmtDate(j.nextActionDate)}</td>
+  </tr>`).join('');
+  $('#jobsTbl').innerHTML=head+`<tbody>${rows||`<tr><td colspan="8" style="text-align:center;color:var(--dim);padding:30px">Nothing matches.</td></tr>`}</tbody>`;
+}
+$('#jobsTbl').addEventListener('click',e=>{
+  const th=e.target.closest('th');
+  if(th){const k=th.dataset.sort;if(ui.sortKey===k)ui.sortDir*=-1;else{ui.sortKey=k;ui.sortDir=1}render()}
+});
+['fSearch','fCat','fStatus'].forEach(id=>$('#'+id).addEventListener('input',render));
+$('#fStatus').innerHTML='<option value="">All statuses</option>'+Object.keys(STATUS).map(s=>`<option value="${s}">${STATUS[s].label}</option>`).join('');
+
+/* ============ compare ============ */
+function dimScores(j,ctx){
+  const mid=salMid(j);
+  let pay=50,payFlag=true;
+  if(mid!=null&&ctx.maxSal!=null){pay=ctx.maxSal===ctx.minSal?100:Math.round((mid-ctx.minSal)/(ctx.maxSal-ctx.minSal)*100);payFlag=false}
+  let loc=null;
+  const m=j.loc?.mode;
+  if(m){loc=m==='remote'?100:m==='hybrid'?70:40;
+    if(m!=='remote'&&j.loc?.commuteMins)loc=Math.max(0,loc-Math.min(j.loc.commuteMins,90)/90*40);
+    loc=Math.round(loc)}
+  const fit=j.fit?.score?j.fit.score/5*100:null;
+  const exc=j.excitement?j.excitement/5*100:null;
+  return {pay,payFlag,loc:loc??50,locFlag:loc===null,fit:fit??50,fitFlag:fit===null,exc:exc??50,excFlag:exc===null};
+}
+function totalScore(s,w){
+  const sum=w.pay+w.location+w.fit+w.excitement;
+  if(!sum)return 0;
+  return Math.round((s.pay*w.pay+s.loc*w.location+s.fit*w.fit+s.exc*w.excitement)/sum);
+}
+function renderCompare(all){
+  const w=config?.weights||DEFAULT_WEIGHTS;
+  // weight sliders — build once; on re-render only sync values so an active drag isn't destroyed
+  const wEl=$('#weights');
+  if(!wEl.children.length){
+    wEl.innerHTML=[['pay','Pay'],['location','Location'],['fit','Fit'],['excitement','Excitement']].map(([k,l])=>
+      `<div class="wt"><label>${l}<b data-wl="${k}">${w[k]}</b></label><input type="range" min="0" max="100" value="${w[k]}" data-w="${k}"></div>`).join('');
+  }else{
+    wEl.querySelectorAll('[data-wl]').forEach(b=>b.textContent=w[b.dataset.wl]);
+    wEl.querySelectorAll('[data-w]').forEach(r=>{if(r!==document.activeElement)r.value=w[r.dataset.w]});
+  }
+
+  const inclWish=$('#cmpWishlist').checked;
+  const pool=all.filter(j=>['applied','screening','interview','offer'].includes(j.status)||(inclWish&&j.status==='wishlist'));
+  if(!pool.length){
+    $('#rankList').innerHTML=`<div class="empty"><b>Nothing to compare</b>Add pursuits with status Applied → Offer and fill in the comparison fields.</div>`;
+    $('#sideTbl').innerHTML='';return;
+  }
+  const mids=pool.map(salMid).filter(v=>v!=null);
+  const ctx={minSal:mids.length?Math.min(...mids):null,maxSal:mids.length?Math.max(...mids):null};
+  const scored=pool.map(j=>{const s=dimScores(j,ctx);return{...j,_s:s,_tot:totalScore(s,w)}}).sort((a,b)=>b._tot-a._tot);
+
+  // prune stale selections
+  ui.cmpSel.forEach(id=>{if(!scored.find(j=>j.id===id))ui.cmpSel.delete(id)});
+
+  const sum=w.pay+w.location+w.fit+w.excitement||1;
+  $('#rankList').innerHTML=scored.map((j,i)=>{
+    const s=j._s;
+    const seg=(cls,score,wt)=>`<div class="${cls}" style="width:${(score*wt/sum)}%" title="${cls.slice(4)}: ${Math.round(score)}"></div>`;
+    return `<div class="rk">
+      <span class="pos">${i+1}</span>
+      <input type="checkbox" style="width:auto;accent-color:var(--safety)" data-sel="${j.id}" ${ui.cmpSel.has(j.id)?'checked':''} aria-label="Select for side-by-side">
+      <button class="who" data-open="${j.id}"><div class="co">${esc(j.company)}</div><div class="ti">${esc(j.title)} · ${stampHtml(j.status,true)}</div></button>
+      <div class="segs">${seg('seg-pay',s.pay,w.pay)}${seg('seg-loc',s.loc,w.location)}${seg('seg-fit',s.fit,w.fit)}${seg('seg-exc',s.exc,w.excitement)}</div>
+      <span class="tot">${j._tot}</span>
+    </div>`;
+  }).join('');
+
+  // side-by-side
+  const sel=ui.cmpSel.size?scored.filter(j=>ui.cmpSel.has(j.id)):scored.slice(0,Math.min(4,scored.length));
+  const rows=[
+    ['Score',j=>j._tot,'num'],
+    ['Status',j=>stampHtml(j.status,true),'html'],
+    ['Salary',j=>salRange(j)+(j._s.payFlag?' *':''),'txt',j=>salMid(j)],
+    ['Bonus',j=>esc(j.pay?.bonus||'—'),'txt'],
+    ['Benefits',j=>esc(j.pay?.benefitsNotes||'—'),'txt'],
+    ['City',j=>esc(j.loc?.city||'—'),'txt'],
+    ['Mode',j=>esc(j.loc?.mode||'—'),'txt'],
+    ['Commute',j=>j.loc?.commuteMins?j.loc.commuteMins+' min':'—','txt',j=>j.loc?.commuteMins!=null?-j.loc.commuteMins:null],
+    ['Fit (1–5)',j=>j.fit?.score||'—','txt',j=>j.fit?.score],
+    ['Excitement',j=>j.excitement||'—','txt',j=>j.excitement],
+    ['Next action',j=>j.nextAction?esc(j.nextAction)+' · '+fmtDate(j.nextActionDate):'—','txt'],
+  ];
+  const bestIdx=(vals)=>{let bi=-1,bv=-Infinity;vals.forEach((v,i)=>{if(v!=null&&v>bv){bv=v;bi=i}});return vals.filter(v=>v!=null).length>1?bi:-1};
+  const head=`<thead><tr><th></th>${sel.map(j=>`<th>${esc(j.company)}</th>`).join('')}</tr></thead>`;
+  const body=rows.map(([lbl,fn,kind,rankFn])=>{
+    const ranks=rankFn?sel.map(rankFn):(lbl==='Score'?sel.map(j=>j._tot):sel.map(()=>null));
+    const bi=bestIdx(ranks);
+    return `<tr><td class="lbl">${lbl}</td>${sel.map((j,i)=>`<td class="${i===bi?'best':''}">${fn(j)}</td>`).join('')}</tr>`;
+  }).join('');
+  $('#sideTbl').innerHTML=head+`<tbody>${body}</tbody>`;
+  if(scored.some(j=>j._s.payFlag))$('#sideTbl').insertAdjacentHTML('afterend','');
+}
+$('#weights').addEventListener('input',e=>{
+  const k=e.target.dataset?.w;if(!k)return;
+  const w={...(config?.weights||DEFAULT_WEIGHTS),[k]:+e.target.value};
+  config={...(config||{}),weights:w};
+  clearTimeout(window._wh);window._wh=setTimeout(()=>fb.update('config/weights',w),500);
+  render();
+});
+$('#cmpWishlist').addEventListener('change',render);
+$('#rankList').addEventListener('change',e=>{
+  const id=e.target.dataset?.sel;if(!id)return;
+  if(e.target.checked){if(ui.cmpSel.size>=5){e.target.checked=false;toast('Max 5 side-by-side');return}ui.cmpSel.add(id)}
+  else ui.cmpSel.delete(id);
+  render();
+});
+
+/* ============ drawer ============ */
+function openDrawer(id){ui.drawerId=id;renderDrawer();$('#drawer').classList.add('on');$('#dwScrim').classList.add('on')}
+function closeDrawer(){ui.drawerId=null;$('#drawer').classList.remove('on');$('#dwScrim').classList.remove('on')}
+$('#dwScrim').addEventListener('click',closeDrawer);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeDrawer();closeModal()}});
+
+function renderDrawer(){
+  const j=jobs[ui.drawerId];
+  if(!j){closeDrawer();return}
+  const acts=Object.entries(j.activity||{}).map(([id,a])=>({id,...a})).sort((a,b)=>b.ts-a.ts);
+  const next=ADVANCE[j.status];
+  $('#drawer').innerHTML=`
+    <div class="dw-hd">
+      <div class="top">
+        <div><h2>${esc(j.company)}</h2><div class="ti">${esc(j.title)} · <span class="chip ${esc(j.category)}">${esc(j.category)}</span></div></div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+          ${stampHtml(j.status)}
+          <span class="age">${j.statusSince?daysSince(j.statusSince)+'d in stage':''}${j.interviewRound?` · round ${j.interviewRound}`:''}</span>
+        </div>
+      </div>
+    </div>
+    <div class="dw-bd">
+      ${next?`<button class="adv" data-adv="${next}">Stamp → ${STATUS[next].label}</button>`:''}
+      <div class="dw-sec"><h4>Set Status</h4>
+        <div class="stamps">${Object.keys(STATUS).map(st=>
+          `<button class="stamp sm stamp-btn ${st===j.status?'cur':''}" style="color:${STATUS[st].color}" data-st="${st}">${STATUS[st].label}</button>`).join('')}</div>
+      </div>
+      <div class="dw-sec"><h4>Details</h4>
+        <dl class="kv">
+          <dt>Applied</dt><dd>${fmtDate(j.dateApplied)}</dd>
+          <dt>Salary</dt><dd>${salRange(j)}${j.pay?.bonus?' + '+esc(j.pay.bonus):''}</dd>
+          <dt>Location</dt><dd>${esc(j.loc?.city||'—')}${j.loc?.mode?' · '+esc(j.loc.mode):''}${j.loc?.commuteMins?' · '+j.loc.commuteMins+'min':''}</dd>
+          <dt>Fit / Excite</dt><dd>${j.fit?.score||'—'}/5 · ${j.excitement||'—'}/5</dd>
+          <dt>Domain</dt><dd>${esc(j.companyDomain||'—')}</dd>
+          <dt>Contact</dt><dd>${esc(j.contactName||'—')}${j.contactEmail?' · '+esc(j.contactEmail):''}</dd>
+          <dt>Source</dt><dd>${esc(j.source||'—')}</dd>
+          <dt>Post</dt><dd>${j.url?`<a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.url.replace(/^https?:\/\//,'').slice(0,42))}…</a>`:'—'}</dd>
+          <dt>Next action</dt><dd>${j.nextAction?esc(j.nextAction)+' · '+fmtDate(j.nextActionDate):'—'}</dd>
+        </dl>
+        ${j.fit?.notes?`<p style="font-size:13px;color:var(--dim);margin-top:8px">Fit: ${esc(j.fit.notes)}</p>`:''}
+        ${j.notes?`<p style="font-size:13px;margin-top:8px">${esc(j.notes)}</p>`:''}
+      </div>
+      <div class="dw-sec"><h4>Activity</h4>
+        <div class="act">${acts.map(a=>`<div class="ev ${a.by==='sweep'?'sweep':''}">
+          <span class="ts">${fmtTs(a.ts)}${a.by==='sweep'?' · from email':''}</span>
+          ${a.type==='status'?`${STATUS[a.from]?.label||a.from} → <b>${STATUS[a.to]?.label||a.to}</b>${a.note?' — '+esc(a.note):''}`:esc(a.note||a.type)}
+        </div>`).join('')||'<span style="color:var(--faint);font-size:13px">No activity yet.</span>'}</div>
+        <div class="notebox"><input id="dwNote" placeholder="Add a note…"><button id="dwNoteBtn">Log</button></div>
+      </div>
+    </div>
+    <div class="dw-ft">
+      <button class="btn pri" data-edit="${ui.drawerId}">Edit</button>
+      <button class="btn" id="dwClose">Close</button>
+      <span style="flex:1"></span>
+      <button class="btn warn" id="dwDelete">Delete</button>
+    </div>`;
+  $('#dwClose').addEventListener('click',closeDrawer);
+  $('#dwDelete').addEventListener('click',async()=>{
+    if(!confirm(`Delete ${j.company} — ${j.title}? This can't be undone.`))return;
+    await fb.remove(`jobs/${ui.drawerId}`);closeDrawer();toast('Deleted');
+  });
+  $('#dwNoteBtn').addEventListener('click',logNote);
+  $('#dwNote').addEventListener('keydown',e=>{if(e.key==='Enter')logNote()});
+  $('#drawer').querySelectorAll('[data-st]').forEach(b=>b.addEventListener('click',()=>setStatus(ui.drawerId,b.dataset.st)));
+  const adv=$('#drawer').querySelector('[data-adv]');
+  if(adv)adv.addEventListener('click',()=>setStatus(ui.drawerId,adv.dataset.adv));
+}
+async function logNote(){
+  const inp=$('#dwNote');const v=inp.value.trim();if(!v)return;
+  await fb.push(`jobs/${ui.drawerId}/activity`,{ts:Date.now(),type:'note',note:v,by:'app'});
+  inp.value='';
+}
+async function setStatus(id,st){
+  const j=jobs[id];if(!j||j.status===st)return;
+  const upd={status:st,statusSince:Date.now(),updatedAt:Date.now()};
+  if(st==='applied'&&!j.dateApplied)upd.dateApplied=today();
+  await fb.update(`jobs/${id}`,upd);
+  await fb.push(`jobs/${id}/activity`,{ts:Date.now(),type:'status',from:j.status,to:st,by:'app'});
+  toast(`Stamped ${STATUS[st].label}`);
+}
+
+/* ============ add / edit modal ============ */
+const ATS_HOSTS=['greenhouse.io','lever.co','myworkday','workday','ashbyhq','icims','smartrecruiters','taleo','linkedin.com','indeed.com','ziprecruiter'];
+$('#mStatus').innerHTML=Object.keys(STATUS).map(s=>`<option value="${s}">${STATUS[s].label}</option>`).join('');
+function scoreRow(elId,key){
+  const el=$('#'+elId);
+  el.innerHTML=[1,2,3,4,5].map(n=>`<button data-n="${n}">${n}</button>`).join('');
+  el.addEventListener('click',e=>{
+    const n=+e.target.dataset?.n;if(!n)return;
+    ui[key]=ui[key]===n?0:n;
+    el.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.n<=ui[key]));
+  });
+}
+scoreRow('mFit','modalFit');scoreRow('mExc','modalExc');
+$$('.radio-row button').forEach(b=>b.addEventListener('click',()=>{
+  ui.modalCat=b.dataset.cat;
+  $$('.radio-row button').forEach(x=>x.classList.toggle('on',x===b));
+}));
+function deriveDomain(){
+  if($('#mDomain').value.trim())return;
+  const em=$('#mContactEmail').value.trim();
+  if(em.includes('@')){const d=em.split('@')[1].toLowerCase();if(d&&!ATS_HOSTS.some(a=>d.includes(a))){$('#mDomain').value=d;return}}
+  try{
+    const u=new URL($('#mUrl').value.trim());
+    let h=u.hostname.replace(/^(www|jobs|careers|apply)\./,'').toLowerCase();
+    if(!ATS_HOSTS.some(a=>h.includes(a)))$('#mDomain').value=h;
+  }catch(_){}
+}
+$('#mUrl').addEventListener('blur',deriveDomain);
+$('#mContactEmail').addEventListener('blur',deriveDomain);
+
+function openModal(editId){
+  ui.editId=editId||null;
+  const j=editId?jobs[editId]:null;
+  $('#moTitle').textContent=j?'Edit Pursuit':'Log Pursuit';
+  $('#mCompany').value=j?.company||'';
+  $('#mTitle').value=j?.title||'';
+  ui.modalCat=j?.category||null;
+  $$('.radio-row button').forEach(x=>x.classList.toggle('on',x.dataset.cat===ui.modalCat));
+  $('#mUrl').value=j?.url||'';
+  $('#mDomain').value=j?.companyDomain||'';
+  $('#mStatus').value=j?.status||'applied';
+  $('#mDate').value=j?.dateApplied||today();
+  $('#mSource').value=j?.source||'';
+  $('#mContact').value=j?.contactName||'';
+  $('#mContactEmail').value=j?.contactEmail||'';
+  $('#mNextAction').value=j?.nextAction||'';
+  $('#mNextDate').value=j?.nextActionDate||'';
+  $('#mSalMin').value=j?.pay?.salaryMin||'';
+  $('#mSalMax').value=j?.pay?.salaryMax||'';
+  $('#mBonus').value=j?.pay?.bonus||'';
+  $('#mBenefits').value=j?.pay?.benefitsNotes||'';
+  $('#mCity').value=j?.loc?.city||'';
+  $('#mMode').value=j?.loc?.mode||'';
+  $('#mCommute').value=j?.loc?.commuteMins||'';
+  ui.modalFit=j?.fit?.score||0;ui.modalExc=j?.excitement||0;
+  $('#mFit').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.n<=ui.modalFit));
+  $('#mExc').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.n<=ui.modalExc));
+  $('#mFitNotes').value=j?.fit?.notes||'';
+  $('#mNotes').value=j?.notes||'';
+  $('#mCmpDetails').open=!!(j&&(j.pay||j.loc||j.fit||j.excitement));
+  $('#moScrim').classList.add('on');
+  $('#mCompany').focus();
+}
+function closeModal(){$('#moScrim').classList.remove('on')}
+$('#fabAdd').addEventListener('click',()=>openModal(null));
+$('#moClose').addEventListener('click',closeModal);
+$('#moCancel').addEventListener('click',closeModal);
+$('#moScrim').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal()});
+
+$('#moSave').addEventListener('click',async()=>{
+  const company=$('#mCompany').value.trim(),title=$('#mTitle').value.trim();
+  if(!company||!title||!ui.modalCat){toast('Company, title & category required');return}
+  deriveDomain();
+  const num=v=>{const n=parseFloat(v);return isNaN(n)?null:n};
+  const data={
+    company,title,category:ui.modalCat,
+    url:$('#mUrl').value.trim()||null,
+    companyDomain:$('#mDomain').value.trim().toLowerCase()||null,
+    status:$('#mStatus').value,
+    dateApplied:$('#mDate').value||null,
+    source:$('#mSource').value.trim()||null,
+    contactName:$('#mContact').value.trim()||null,
+    contactEmail:$('#mContactEmail').value.trim().toLowerCase()||null,
+    nextAction:$('#mNextAction').value.trim()||null,
+    nextActionDate:$('#mNextDate').value||null,
+    pay:{salaryMin:num($('#mSalMin').value),salaryMax:num($('#mSalMax').value),bonus:$('#mBonus').value.trim()||null,benefitsNotes:$('#mBenefits').value.trim()||null},
+    loc:{city:$('#mCity').value.trim()||null,mode:$('#mMode').value||null,commuteMins:num($('#mCommute').value)},
+    fit:{score:ui.modalFit||null,notes:$('#mFitNotes').value.trim()||null},
+    excitement:ui.modalExc||null,
+    notes:$('#mNotes').value.trim()||null,
+    updatedAt:Date.now(),
+  };
+  if(ui.editId){
+    const prev=jobs[ui.editId];
+    if(prev.status!==data.status){data.statusSince=Date.now();
+      await fb.push(`jobs/${ui.editId}/activity`,{ts:Date.now(),type:'status',from:prev.status,to:data.status,by:'app'})}
+    await fb.update(`jobs/${ui.editId}`,data);
+    toast('Saved');
+  }else{
+    data.createdAt=Date.now();data.statusSince=Date.now();data.interviewRound=0;
+    const ref=await fb.push('jobs',data);
+    await fb.push(`jobs/${ref.key}/activity`,{ts:Date.now(),type:'created',note:'Logged in Bid Room',by:'app'});
+    toast('Pursuit logged');
+  }
+  closeModal();
+});
+
+/* ============ global click delegation (open/edit) ============ */
+document.addEventListener('click',e=>{
+  const open=e.target.closest('[data-open]');
+  if(open&&!e.target.closest('input')){openDrawer(open.dataset.open);return}
+  const ed=e.target.closest('[data-edit]');
+  if(ed){openModal(ed.dataset.edit)}
+});
+
+/* ============ theme ============ */
+function applyTheme(t){
+  document.documentElement.dataset.theme=t;
+  document.querySelector('meta[name=theme-color]').content=t==='dark'?'#14161B':'#F1F0EC';
+  localStorage.setItem('jt-theme',t);
+}
+$('#themeBtn').addEventListener('click',()=>applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
+applyTheme(localStorage.getItem('jt-theme')||'dark');
+
+boot();
+</script>
+</body>
+</html>
