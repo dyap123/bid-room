@@ -1,17 +1,17 @@
 ---
 name: job-sweep
-description: Scan Gmail (dyap123@gmail.com) for job-application updates — confirmations, recruiter replies, interview invites, rejections — and sync statuses + activity into the job-tracker Firebase RTDB. Use when Danzel asks to sweep, sync, or update the job tracker from email.
+description: Scan Gmail (dyap123@gmail.com) for job-application updates — confirmations, recruiter replies, interview invites, rejections — and sync statuses + activity into the bid-room Firebase RTDB. Use when Danzel asks to sweep, sync, or update the job tracker from email.
 ---
 
 # Job Sweep
 
-Sync the Bid Room job tracker (https://dyap123.github.io/job-tracker/) from Gmail. The app never reads email — this skill is the bridge. All DB access is the Firebase RTDB REST API via `curl`.
+Sync the Bid Room job tracker (https://dyap123.github.io/bid-room/) from Gmail. The app never reads email — this skill is the bridge. All DB access is the Firebase RTDB REST API via `curl`.
 
 ```
 DB=https://gen-lang-client-0119642855-default-rtdb.firebaseio.com
 ```
 
-All tracker data lives under the `job-tracker/` namespace. **Never write outside `job-tracker/`** — the DB is shared with other apps.
+All tracker data lives under the `bid-room/` namespace. **Never write outside `bid-room/`** — the DB is shared with other apps.
 
 ## Safety rules (non-negotiable)
 
@@ -26,8 +26,8 @@ All tracker data lives under the `job-tracker/` namespace. **Never write outside
 ### 1. Load state
 
 ```bash
-curl -s "$DB/job-tracker/jobs.json"
-curl -s "$DB/job-tracker/sweep.json"
+curl -s "$DB/bid-room/jobs.json"
+curl -s "$DB/bid-room/sweep.json"
 ```
 
 Build an index of jobs: `{jobId, company, companyDomain, status, interviewRound}`. Note `sweep/lastRun` (epoch ms) and the set of processed Gmail message IDs at `sweep/processed`.
@@ -80,27 +80,27 @@ For each approved change (`<ms>` = current epoch ms):
 
 ```bash
 # status change
-curl -s -X PATCH "$DB/job-tracker/jobs/<id>.json" \
+curl -s -X PATCH "$DB/bid-room/jobs/<id>.json" \
   -d '{"status":"interview","statusSince":<ms>,"updatedAt":<ms>}'
 
 # interview round bump (instead of status change when already interviewing)
-curl -s -X PATCH "$DB/job-tracker/jobs/<id>.json" \
+curl -s -X PATCH "$DB/bid-room/jobs/<id>.json" \
   -d '{"interviewRound":<n+1>,"updatedAt":<ms>}'
 
 # activity entry (always, for every processed email that touched a job)
-curl -s -X POST "$DB/job-tracker/jobs/<id>/activity.json" \
+curl -s -X POST "$DB/bid-room/jobs/<id>/activity.json" \
   -d '{"ts":<ms>,"type":"status","from":"screening","to":"interview","note":"<subject> (<email date>)","by":"sweep","emailId":"<gmailMessageId>"}'
 # for activity-only emails use "type":"email" and omit from/to
 
 # mark processed (every message you acted on OR consciously classified)
-curl -s -X PUT "$DB/job-tracker/sweep/processed/<gmailMessageId>.json" \
+curl -s -X PUT "$DB/bid-room/sweep/processed/<gmailMessageId>.json" \
   -d '{"jobId":"<id or null>","ts":<ms>}'
 
 # new job (only after Danzel approves) — POST returns the pushId
-curl -s -X POST "$DB/job-tracker/jobs.json" -d '{"company":"...","companyDomain":"...","title":"...","category":"construction|tech","status":"applied","dateApplied":"YYYY-MM-DD","interviewRound":0,"createdAt":<ms>,"statusSince":<ms>,"updatedAt":<ms>}'
+curl -s -X POST "$DB/bid-room/jobs.json" -d '{"company":"...","companyDomain":"...","title":"...","category":"construction|tech","status":"applied","dateApplied":"YYYY-MM-DD","interviewRound":0,"createdAt":<ms>,"statusSince":<ms>,"updatedAt":<ms>}'
 
 # finally
-curl -s -X PUT "$DB/job-tracker/sweep/lastRun.json" -d '<ms>'
+curl -s -X PUT "$DB/bid-room/sweep/lastRun.json" -d '<ms>'
 ```
 
 ### 8. Summary

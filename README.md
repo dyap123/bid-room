@@ -1,8 +1,8 @@
 # Bid Room — Job Pursuit Tracker
 
-Single-file job-application tracker + prospect comparison. Live at **https://dyap123.github.io/job-tracker/**.
+Single-file job-application tracker + prospect comparison. Live at **https://dyap123.github.io/bid-room/**.
 
-No build step, no framework — one `index.html`, vanilla JS, Firebase Realtime Database (shared project `gen-lang-client-0119642855`, everything namespaced under `job-tracker/`).
+No build step, no framework — one `index.html`, vanilla JS, Firebase Realtime Database (shared project `gen-lang-client-0119642855`, everything namespaced under `bid-room/`).
 
 ## Tabs
 
@@ -14,7 +14,7 @@ No build step, no framework — one `index.html`, vanilla JS, Firebase Realtime 
 
 The app never reads Gmail. Run `/job-sweep` in Claude Code from this repo — it searches dyap123@gmail.com for confirmations, interview invites, and rejections, then PATCHes statuses + activity into the DB via the RTDB REST API. Idempotent via `sweep/processed/<gmailMessageId>`. See `.claude/skills/job-sweep/SKILL.md`.
 
-## Data schema (`job-tracker/` namespace)
+## Data schema (`bid-room/` namespace)
 
 ```
 config/            pinHash (sha256 of PIN), weights {pay,location,fit,excitement}
@@ -38,16 +38,16 @@ sweep/             lastRun, processed/<gmailMessageId> {jobId, ts}
 
 ## Privacy
 
-⚠️ The shared RTDB has **no server-side auth**. The PIN gate is client-side only (sha256 hash stored in `config/pinHash`, never in the repo). Anyone with the DB URL could technically read the `job-tracker/` namespace — keep notes professional, and consider RTDB security rules or Firebase Auth if the hunt gets serious.
+⚠️ The shared RTDB has **no server-side auth**. The PIN gate is client-side only (sha256 hash stored in `config/pinHash`, never in the repo). Anyone with the DB URL could technically read the `bid-room/` namespace — keep notes professional, and consider RTDB security rules or Firebase Auth if the hunt gets serious.
 
 ## Deploy
 
 Repo root of `main` serves via GitHub Pages. One-time setup:
 
 ```sh
-gh repo create dyap123/job-tracker --public --source=. --remote=origin
+gh repo create dyap123/bid-room --public --source=. --remote=origin
 git push -u origin main
-gh api -X POST /repos/dyap123/job-tracker/pages -f source.branch=main -f source.path=/
+gh api -X POST /repos/dyap123/bid-room/pages -f source.branch=main -f source.path=/
 ```
 
 After that: commit + push to `main` deploys.
